@@ -9,6 +9,7 @@ import time
 import logging
 import argparse
 import json
+import os
 from pathlib import Path
 from colorama import Fore, Style, init as color_init
 
@@ -23,10 +24,19 @@ def setup_logging(log_path: str):
 def collect_metrics():
     """Collect system metrics and return as a dictionary."""
     io = psutil.net_io_counters()
+    load1, load5, load15 = os.getloadavg()  # system load averages
+    var_usage = psutil.disk_usage('/var').percent if os.path.exists('/var') else None
+    home_usage = psutil.disk_usage(str(Path.home())).percent
+
     return {
         "cpu_percent": psutil.cpu_percent(interval=1),
         "memory_percent": psutil.virtual_memory().percent,
         "disk_percent": psutil.disk_usage('/').percent,
+        "var_usage": var_usage,
+        "home_usage": home_usage,
+        "load_avg_1": round(load1, 2),
+        "load_avg_5": round(load5, 2),
+        "load_avg_15": round(load15, 2),
         "net_sent_mb": round(io.bytes_sent / (1024 * 1024), 2),
         "net_recv_mb": round(io.bytes_recv / (1024 * 1024), 2),
         "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
